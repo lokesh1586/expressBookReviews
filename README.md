@@ -79,7 +79,7 @@ Save the complete command and its actual terminal output in the evidence files r
 ## Task 1: GitHub fork proof
 
 Fork `https://github.com/ibm-developer-skills-network/expressBookReview` into your own GitHub account. Then run:
-
+.
 ```bash
 curl -L https://api.github.com/repos/YOUR_GITHUB_USERNAME/expressBookReview
 ```
