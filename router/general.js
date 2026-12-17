@@ -1,104 +1,118 @@
 const express = require("express");
 const axios = require("axios");
-const { readBooks } = require("../booksdb");
+const books = require("./booksdb.js");
+const users = require("./auth_users.js").users;
 
-const router = express.Router();
+const public_users = express.Router();
 
-// Retrieve all books.
-router.get("/books", (req, res) => {
-  res.json(readBooks());
-});
+// Task 6: Register a new user
+public_users.post("/register", (req, res) => {
+    const { username, password } = req.body;
 
-// Retrieve a book by ISBN.
-router.get("/books/isbn/:isbn", (req, res) => {
-  const book = readBooks()[req.params.isbn];
-  if (!book) return res.status(404).json({ error: "Book not found" });
-  res.json(book);
-});
-
-// Search books by author (case-insensitive, partial match).
-router.get("/books/author/:author", (req, res) => {
-  const author = req.params.author.toLowerCase();
-  const matches = Object.values(readBooks()).filter(book =>
-    String(book.author).toLowerCase().includes(author)
-  );
-  res.json(matches);
-});
-
-// Search books by title (case-insensitive, partial match).
-router.get("/books/title/:title", (req, res) => {
-  const title = req.params.title.toLowerCase();
-  const matches = Object.values(readBooks()).filter(book =>
-    String(book.title).toLowerCase().includes(title)
-  );
-  res.json(matches);
-});
-
-// Retrieve reviews for a specific book.
-router.get("/books/:isbn/reviews", (req, res) => {
-  const book = readBooks()[req.params.isbn];
-  if (!book) return res.status(404).json({ error: "Book not found" });
-  res.json(book.reviews || {});
-});
-
-// Demonstrates Axios with async/await. The local API routes above are used
-// for the assignment; this helper can be called from another Node program.
-
-async function fetchBooksWithAxios(apiBaseUrl = "http://localhost:5000") {
-    try {
-        const response = await axios.get(`${apiBaseUrl}/books`);
-        return response.data;
-    } catch (error) {
-        throw new Error(`Fetching books failed: ${error.message}`);
+    if (!username || !password) {
+        return res.status(400).json({
+            message: "Username and password are required"
+        });
     }
+
+    if (users.some(user => user.username === username)) {
+        return res.status(409).json({
+            message: "User already exists"
+        });
+    }
+
+    users.push({ username, password });
+
+    return res.status(200).json({
+        message: "User successfully registered. Now you can login"
+    });
+});
+
+// Task 1: Get all books
+public_users.get("/", (req, res) => {
+    res.status(200).json(books);
+});
+
+// Task 2: Get book by ISBN
+public_users.get("/isbn/:isbn", (req, res) => {
+    const book = books[req.params.isbn];
+
+    if (!book) {
+        return res.status(404).json({
+            message: "Book not found"
+        });
+    }
+
+    res.status(200).json(book);
+});
+
+// Task 3: Get books by author
+public_users.get("/author/:author", (req, res) => {
+    const result = Object.values(books).filter(
+        book => book.author.toLowerCase() ===
+        req.params.author.toLowerCase()
+    );
+
+    res.status(200).json(result);
+});
+
+// Task 4: Get books by title
+public_users.get("/title/:title", (req, res) => {
+    const result = Object.values(books).filter(
+        book => book.title.toLowerCase() ===
+        req.params.title.toLowerCase()
+    );
+
+    res.status(200).json(result);
+});
+
+// Task 5: Get book review
+public_users.get("/review/:isbn", (req, res) => {
+    const book = books[req.params.isbn];
+
+    if (!book) {
+        return res.status(404).json({
+            message: "Book not found"
+        });
+    }
+
+    res.status(200).json(book.reviews);
+});
+
+const BASE_URL = "http://localhost:5000";
+
+// Task 10: Get all books using async/await
+async function getAllBooks() {
+    const response = await axios.get(BASE_URL + "/");
+    return response.data;
 }
 
-
-
-// Retrieve a book by ISBN using Axios
-async function fetchBookByISBN(isbn, apiBaseUrl = "http://localhost:5000") {
-    try {
-        const response = await axios.get(
-            `${apiBaseUrl}/books/isbn/${encodeURIComponent(isbn)}`
-        );
-        return response.data;
-    } catch (error) {
-        if (error.response?.status === 404) {
-            throw new Error("Book not found for this ISBN");
-        }
-        throw new Error(`ISBN lookup failed: ${error.message}`);
-    }
+// Task 11: Search by ISBN using Axios
+async function getBookByISBN(isbn) {
+    const response = await axios.get(
+        BASE_URL + "/isbn/" + encodeURIComponent(isbn)
+    );
+    return response.data;
 }
 
-// Retrieve books by author using Axios
-async function fetchBooksByAuthor(author, apiBaseUrl = "http://localhost:5000") {
-    try {
-        const response = await axios.get(
-            `${apiBaseUrl}/books/author/${encodeURIComponent(author)}`
-        );
-        return response.data;
-    } catch (error) {
-        throw new Error(`Author lookup failed: ${error.message}`);
-    }
+// Task 12: Search by author using Axios
+async function getBooksByAuthor(author) {
+    const response = await axios.get(
+        BASE_URL + "/author/" + encodeURIComponent(author)
+    );
+    return response.data;
 }
 
-// Retrieve books by title using Axios
-async function fetchBooksByTitle(title, apiBaseUrl = "http://localhost:5000") {
-    try {
-        const response = await axios.get(
-            `${apiBaseUrl}/books/title/${encodeURIComponent(title)}`
-        );
-        return response.data;
-    } catch (error) {
-        throw new Error(`Title lookup failed: ${error.message}`);
-    }
+// Task 13: Search by title using Axios
+async function getBooksByTitle(title) {
+    const response = await axios.get(
+        BASE_URL + "/title/" + encodeURIComponent(title)
+    );
+    return response.data;
 }
 
-// Export Axios helper functions
-module.exports.fetchBookByISBN = fetchBookByISBN;
-module.exports.fetchBooksByAuthor = fetchBooksByAuthor;
-module.exports.fetchBooksByTitle = fetchBooksByTitle;
-
-
-module.exports = router;
-module.exports.fetchBooksWithAxios = fetchBooksWithAxios;
+module.exports.general = public_users;
+module.exports.getAllBooks = getAllBooks;
+module.exports.getBookByISBN = getBookByISBN;
+module.exports.getBooksByAuthor = getBooksByAuthor;
+module.exports.getBooksByTitle = getBooksByTitle;
