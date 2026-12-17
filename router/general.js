@@ -1,6 +1,6 @@
 const express = require("express");
 const axios = require("axios");
-const books = require("./booksdb.js");
+const books = require("../booksdb.js");
 const users = require("./auth_users.js").users;
 
 const public_users = express.Router();
