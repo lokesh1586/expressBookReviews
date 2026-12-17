@@ -103,7 +103,7 @@ async function getBooksByAuthor(author) {
     return response.data;
 }
 
-// Task 13: Search by title using Axios
+// Task 13: Search by title using Axio
 async function getBooksByTitle(title) {
     const response = await axios.get(
         BASE_URL + "/title/" + encodeURIComponent(title)
